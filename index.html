@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ Habit XP Tracker Pro</title>
+
+<style>
+:root {
+  --bg: #000000;
+  --card: rgba(255,255,255,0.08);
+  --text: #ffffff;
+  --accent: #ffffff;
+  --shadow: 0 0 15px rgba(255,255,255,0.2);
+}
+
+body.light {
+  --bg: #ffffff;
+  --card: rgba(0,0,0,0.08);
+  --text: #000000;
+  --accent: #000000;
+  --shadow: 0 0 10px rgba(0,0,0,0.2);
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+  transition: 0.3s;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+}
+
+.toggle {
+  cursor: pointer;
+  padding: 8px 15px;
+  border-radius: 20px;
+  border: 1px solid var(--text);
+  background: transparent;
+  color: var(--text);
+  font-weight: bold;
+}
+
+.input-area {
+  margin: 20px;
+}
+
+input {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--text);
+  outline: none;
+  width: 200px;
+  background: transparent;
+  color: var(--text);
+}
+
+button {
+  padding: 10px 15px;
+  border-radius: 8px;
+  border: 1px solid var(--text);
+  margin-left: 5px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text);
+  font-weight: bold;
+}
+
+button:hover {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.container {
+  max-width: 400px;
+  margin: auto;
+}
+
+.habit {
+  margin: 15px 0;
+  padding: 15px;
+  background: var(--card);
+  backdrop-filter: blur(10px);
+  border-radius: 15px;
+  box-shadow: var(--shadow);
+}
+
+.progress {
+  background: #444;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 10px auto;
+  height: 6px;
+  width: 70%;
+}
+
+.bar {
+  height: 100%;
+  background: var(--text);
+}
+
+.banner {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-weight: bold;
+  box-shadow: var(--shadow);
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>⚡ Habit XP Tracker</h2>
+  <button class="toggle" onclick="toggleTheme()">🌙 / ☀️</button>
+</header>
+
+<div class="input-area">
+  <input id="h" placeholder="New habit">
+  <button onclick="add()">Add</button>
+</div>
+
+<div id="lvl"></div>
+<div class="container" id="list"></div>
+
+<script>
+let H = JSON.parse(localStorage.h || "[]"),
+    xp = +localStorage.x || 0,
+    theme = localStorage.theme || "dark";
+
+if(theme === "light") document.body.classList.add("light");
+
+function toggleTheme(){
+  document.body.classList.toggle("light");
+  localStorage.theme = document.body.classList.contains("light") ? "light" : "dark";
+}
+
+function save(){
+  localStorage.h = JSON.stringify(H);
+  localStorage.x = xp;
+  show();
+}
+
+function add(){
+  let input = document.getElementById("h");
+  if(input.value.trim()){
+    H.push({ name: input.value, streak: 0, lastDone: null });
+    input.value = "";
+    save();
+  }
+}
+
+function done(i){
+  let today = new Date().toDateString();
+  if(H[i].lastDone !== today){
+    xp += 10;
+
+    if(H[i].lastDone){
+      let diff = (new Date(today) - new Date(H[i].lastDone))/(1000*60*60*24);
+      H[i].streak = (diff === 1 ? (H[i].streak||0)+1 : 1);
+    } else H[i].streak = 1;
+
+    H[i].lastDone = today;
+    notify("+10 XP 🔥");
+    save();
+  } else notify("Already done today!");
+}
+
+function del(i){
+  H.splice(i,1);
+  save();
+}
+
+function show(){
+  let level = (xp/100|0)+1;
+  let progress = xp % 100;
+
+  document.getElementById("lvl").innerHTML = `
+    <h3>Level ${level} | XP: ${xp}</h3>
+    <div class="progress">
+      <div class="bar" style="width:${progress}%"></div>
+    </div>`;
+
+  let list = document.getElementById("list");
+  list.innerHTML = "";
+
+  H.forEach((x,i)=>{
+    list.innerHTML += `
+      <div class="habit">
+        <b>${x.name}</b><br>
+        🔥 Streak: ${x.streak||0} days<br><br>
+        <button onclick="done(${i})">✔ Done</button>
+        <button onclick="del(${i})">❌ Delete</button>
+      </div>`;
+  });
+}
+
+function notify(msg){
+  let b = document.createElement("div");
+  b.className = "banner";
+  b.innerText = msg;
+  document.body.appendChild(b);
+  setTimeout(()=>b.remove(),3000);
+}
+
+setInterval(()=>notify("⚡ Time to do your habits!"),3600000);
+
+show();
+</script>
+
+</body>
+</html>
